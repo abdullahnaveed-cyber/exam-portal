@@ -1,0 +1,12 @@
+{
+  "trainers": { "Exact old trainer name": "FIREBASE_AUTH_UID" },
+  "campuses": { "Old Campus": "campus-karachi" },
+  "slots": { "Old Slot": "slot-morning" },
+  "batches": { "": "batch-legacy" },
+  "activateUserUids": ["FIREBASE_AUTH_UID"],
+  "catalog": [
+    { "id": "campus-karachi", "kind": "campus", "name": "Karachi" },
+    { "id": "slot-morning", "kind": "slot", "name": "Morning" },
+    { "id": "batch-legacy", "kind": "batch", "name": "Legacy batch" }
+  ]
+}

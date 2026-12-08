@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function userDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+  function me() { return get(userDoc()).data; }
+  function active() { return signedIn() && exists(userDoc()) && me().get('active', false) == true; }
+  function admin() { return active() && me().get('role', '') == 'admin'; }
+  function trainer() { return active() && me().get('role', '') == 'trainer'; }
+  function examPath() { return /databases/$(database)/documents/settings/exam; }
+  function exam() { return get(examPath()).data; }
+  function setting(k, d) { return exists(examPath()) ? exam().get(k, d) : d; }
+  function ownerUid() {
+    return exists(/databases/$(database)/documents/system/bootstrap)
+      ? get(/databases/$(database)/documents/system/bootstrap).data.get('ownerUid', '') : '';
+  }
+  function studentPath(id) { return /databases/$(database)/documents/students/$(id); }
+  function student(id) { return get(studentPath(id)).data; }
+  function testPath(t) { return /databases/$(database)/documents/tests/$(t); }
+  function testDoc(t) { return get(testPath(t)).data; }
+  function testOpen(t) {
+    return exists(testPath(t)) && testDoc(t).get('published', false) == true
+      && (testDoc(t).get('startAt', null) == null || request.time >= testDoc(t).startAt)
+      && (testDoc(t).get('endAt', null) == null || request.time <= testDoc(t).endAt);
+  }
+  function validEvaluation(n) {
+    return n.viva is int && n.project is int
+      && n.total is int
+      && n.feedback is string && n.feedback.size() <= 2000
+      && n.projectNotSubmitted is bool
+      && n.evaluatedByUid == request.auth.uid
+      && n.evaluatedBy == me().get('name', '')
+      && n.evaluatedAt == request.time
+      && n.grading is map
+      && n.grading.vivaMax == setting('vivaMax', 30)
+      && n.grading.projectMax == setting('projectMax', 70)
+      && n.grading.passTotal == setting('passTotal', 40)
+      && n.grading.vivaMin == setting('vivaMin', 0)
+      && n.grading.projectMin == setting('projectMin', 0)
+      && n.viva >= 0 && n.viva <= n.grading.vivaMax
+      && n.project >= 0 && n.project <= n.grading.projectMax
+      && n.total == n.viva + n.project
+      && n.total <= 100
+      && (n.status == 'Absent'
+        ? n.viva == 0 && n.project == 0 && n.result == 'Absent'
+        : n.status == 'Evaluated'
+          && n.result == (n.total >= n.grading.passTotal ? 'Pass' : 'Fail'));
+  }
+
+  match /users/{uid} {
+    allow read: if signedIn() && (request.auth.uid == uid || admin());
+    // A new signup can only create its own *pending, inactive* profile.
+    allow create: if uid != ownerUid() && (
+      (request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','role','active','createdAt'])
+        && request.resource.data.role == 'pending'
+        && request.resource.data.active == false
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100)
+      || (admin()
+        && request.resource.data.keys().hasOnly(['name','email','role','active','createdAt'])
+        && request.resource.data.role in ['admin','trainer']
+        && request.resource.data.active == true
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100));
+    // Users may only rename themselves; admins manage everyone else.
+    // The trusted bootstrap owner can only be changed with the Admin SDK.
+    allow update: if uid != ownerUid() && (
+      (request.auth.uid == uid && active()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100)
+      || (admin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','role','active','deletedAt'])
+        && request.resource.data.role in ['admin','trainer','pending','deleted']));
+    allow delete: if false;
+  }
+
+  match /students/{id} {
+    // Any active trainer may read/evaluate any student; the record keeps the
+    // assigned trainer and the trainer who actually evaluated it.
+    allow read: if admin() || trainer();
+    allow create: if admin() && request.resource.data.status in ['Pending','Evaluated','Absent'];
+    allow delete: if admin();
+    allow update: if admin() || (trainer()
+      && resource.data.status == 'Pending'
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['viva','project','total','result','feedback','status','projectNotSubmitted',
+           'grading','version','evaluatedBy','evaluatedByUid','evaluatedAt'])
+      && request.resource.data.status in ['Evaluated','Absent']
+      && request.resource.data.version == resource.data.get('version', 0) + 1
+      && validEvaluation(request.resource.data));
+  }
+
+  match /evaluations/{id} {
+    allow read: if admin();
+    allow create: if active()
+      && request.resource.data.actorUid == request.auth.uid
+      && request.resource.data.studentId is string
+      && exists(studentPath(request.resource.data.studentId))
+      && request.resource.data.trainerUid == student(request.resource.data.studentId).trainerUid
+      && request.resource.data.reason is string
+      && request.resource.data.reason.size() <= 1000
+      && validEvaluation(request.resource.data)
+      && (admin() || trainer());
+    allow update, delete: if false;
+  }
+
+  match /settings/{id} {
+    allow read: if active();
+    allow create: if admin() && request.resource.data.version == 0;
+    allow update: if admin()
+      && request.resource.data.version == resource.data.get('version', 0) + 1;
+    allow delete: if false;
+  }
+  match /catalog/{id} { allow read: if active(); allow write: if admin(); }
+  match /announcements/{id} { allow read: if active(); allow write: if admin(); }
+
+  match /correctionRequests/{id} {
+    allow read: if admin() || (trainer() && resource.data.trainerUid == request.auth.uid);
+    allow create: if trainer()
+      && request.resource.data.keys().hasOnly(['studentId','trainerUid','reason','status','createdAt'])
+      && request.resource.data.trainerUid == request.auth.uid
+      && request.resource.data.status == 'Open'
+      && request.resource.data.studentId is string
+      && request.resource.data.reason is string
+      && request.resource.data.reason.size() > 0
+      && request.resource.data.reason.size() <= 2000
+      && request.resource.data.createdAt == request.time
+      && exists(studentPath(request.resource.data.studentId))
+      && student(request.resource.data.studentId).status != 'Pending'
+      && (student(request.resource.data.studentId).trainerUid == request.auth.uid
+        || student(request.resource.data.studentId).evaluatedByUid == request.auth.uid);
+    allow update: if admin();
+    allow delete: if false;
+  }
+
+  match /auditLog/{id} {
+    allow read: if admin();
+    // Audit log entries are client-written in the Spark-only build. Rules can
+    // prevent impersonation and arbitrary actions but cannot make a browser
+    // audit trail tamper-proof. Use the Admin SDK for tamper-evident records.
+    allow create: if active()
+      && request.resource.data.actorUid == request.auth.uid
+      && request.resource.data.action is string
+      && request.resource.data.action in [
+        'profile','mark','editMarks','saveStudent','deleteStudent','resetStudent',
+        'correction','resolveCorrection','settings','catalog','announcement',
+        'createUser','manageUser','authSyncCompleted','bootstrapAdmin',
+        'legacyMigration','repairUser','bulkEdit','capstoneSetup'
+      ]
+      && (admin() || request.resource.data.action in ['profile','mark','correction'])
+      && request.resource.data.createdAt == request.time
+      && request.resource.data.keys().hasOnly(['actorUid','action','target','before','after','createdAt']);
+    allow update, delete: if false;
+  }
+
+  match /avatars/{uid} {
+    allow read: if signedIn() && request.auth.uid == uid;
+    allow create, update: if request.auth.uid == uid
+      && request.resource.data.keys().hasOnly(['data','updatedAt'])
+      && request.resource.data.data is string
+      && request.resource.data.data.size() < 80000
+      && request.resource.data.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+    allow delete: if request.auth.uid == uid;
+  }
+
+  // ---- MCQ tests. Students sign in anonymously (separate Firebase app) and are
+  // verified by Name + Roll against the admin-built roster hash.
+  match /tests/{t} {
+    allow read: if admin() || (signedIn() && resource.data.get('published', false) == true);
+    allow create: if admin() && request.resource.data.get('published', false) == false && request.resource.data.get('showResult', false) == false;
+    allow update: if admin() && resource.data.get('published', false) == false && resource.data.get('locked', false) == false
+      && request.resource.data.get('showResult', false) == false
+      && (request.resource.data.get('published', false) == false || (request.resource.data.get('locked', false) == true && request.resource.data.get('requiresAccessCode', false) == true));
+    allow delete: if admin() && resource.data.get('published', false) == false && resource.data.get('locked', false) == false;
+    match /questions/{q} {
+      allow read: if admin() || (signedIn()
+        && !resource.data.keys().hasAny(['h'])
+        && exists(/databases/$(database)/documents/tests/$(t)/sessions/$(request.auth.uid)));
+      allow write: if admin() && testDoc(t).get('published', false) == false && testDoc(t).get('locked', false) == false;
+    }
+    match /keys/{q} { allow read: if admin(); allow write: if admin() && testDoc(t).get('published', false) == false && testDoc(t).get('locked', false) == false; }
+    match /roster/{roll} { allow read: if admin(); allow write: if admin() && testDoc(t).get('published', false) == false && testDoc(t).get('locked', false) == false; }
+    match /attemptArchive/{id} { allow read, create: if admin(); allow update, delete: if false; }
+    match /attempts/{roll} {
+      allow get: if admin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+      allow list: if admin();
+      allow create: if signedIn() && testOpen(t)
+        && exists(/databases/$(database)/documents/tests/$(t)/roster/$(roll))
+        && request.resource.data.keys().hasOnly(['uid','roll','nameEntered','nameHash','startedAt','submitted','answers','qOrder','optOrder','violations'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roll == roll
+        && request.resource.data.nameHash == get(/databases/$(database)/documents/tests/$(t)/roster/$(roll)).data.h
+        && request.resource.data.startedAt == request.time
+        && request.resource.data.submitted == false
+        && request.resource.data.violations == 0
+        && request.resource.data.answers is map && request.resource.data.answers.size() == 0
+        && request.resource.data.qOrder is list && request.resource.data.qOrder.size() == testDoc(t).qIds.size()
+        && request.resource.data.qOrder.toSet() == testDoc(t).qIds.toSet()
+        && request.resource.data.optOrder is map && request.resource.data.optOrder.keys().toSet() == testDoc(t).qIds.toSet();
+      allow update: if admin() || (signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.submitted == false
+        && request.time < resource.data.startedAt + duration.value(testDoc(t).durationMin, 'm') + duration.value(30, 's')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['answers','violations','violationLog','submitted','submittedAt','finishReason'])
+        && request.resource.data.answers is map
+        && request.resource.data.answers.keys().toSet().hasOnly(testDoc(t).qIds.toSet())
+        && request.resource.data.violations is int && request.resource.data.violations >= resource.data.violations
+        && request.resource.data.submitted is bool
+        && (request.resource.data.submitted == false || request.resource.data.submittedAt == request.time));
+      allow delete: if admin();
+    }
+    match /sessions/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['roll'])
+        && getAfter(/databases/$(database)/documents/tests/$(t)/attempts/$(request.resource.data.roll)).data.uid == request.auth.uid;
+      allow update, delete: if admin();
+    }
+  }
+
+  match /system/{id} { allow read: if admin(); allow write: if false; }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
