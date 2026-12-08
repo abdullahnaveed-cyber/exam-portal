@@ -1,0 +1,97 @@
+/* Shared public contrast policy. Studio colors remain the default; explicit contrast
+   surfaces take precedence on hover/focus, independent of the animation master. */
+:root { --public-icon-hover-bg:#7a5c0f; --public-icon-hover-fg:#fff; }
+#main :is(span,div)[class~="group-hover:bg-brand"][class~="group-hover:text-white"] { color:var(--brand-dark,#7a5c0f); }
+#main :is(span,div)[class~="group-hover:bg-brand"][class~="group-hover:text-white"] :is(svg,span) { color:inherit !important; }
+#main :is(.group:hover,.group:focus-within) :is(span,div)[class~="group-hover:bg-brand"][class~="group-hover:text-white"],
+#main :is(li:hover,li:focus-within) [data-icon-badge="true"] { background:var(--public-icon-hover-bg) !important; color:var(--public-icon-hover-fg) !important; }
+#main :is(li:hover,li:focus-within) [data-icon-badge="true"] :is(span,svg),
+#main :is(.group:hover,.group:focus-within) [class~="group-hover:text-white"] :is([data-studio-icon],[data-solar-icon],svg),
+#main :is(a,button)[class~="hover:text-white"]:is(:hover,:focus-visible) :is([data-studio-icon],[data-solar-icon],svg) { color:#fff !important; }
+/* Full gold service cards already declare white text; darken the background for AA contrast. */
+#main .group[class~="hover:bg-brand"]:is(:hover,:focus-within):has([class~="group-hover:text-white"]) { background:var(--public-icon-hover-bg) !important; }
+#main .group[class~="hover:bg-brand"]:is(:hover,:focus-within) [class~="group-hover:text-white"] { color:#fff !important; }
+#main .group[class~="hover:bg-brand"]:focus-within [class~="group-hover:text-white/90"] { color:#fff !important; }
+
+/* New motion system. Only the public main surface is decorated by the controller. */
+[data-site-motion="on"] { --site-motion-duration:720ms; --site-motion-distance:24px; --site-motion-start-opacity:.25; --site-motion-start-scale:.975; --site-motion-ease:cubic-bezier(.16,1,.3,1); --site-motion-hover-scale:1.012; }
+[data-site-motion="on"][data-motion-preset="subtle"] { --site-motion-distance:10px; --site-motion-start-opacity:.72; --site-motion-start-scale:.995; --site-motion-hover-scale:1.004; }
+[data-site-motion="on"][data-motion-preset="expressive"] { --site-motion-distance:38px; --site-motion-start-opacity:.12; --site-motion-start-scale:.945; --site-motion-hover-scale:1.02; }
+[data-site-motion="on"][data-motion-speed="fast"] { --site-motion-duration:450ms; }
+[data-site-motion="on"][data-motion-speed="slow"] { --site-motion-duration:980ms; }
+@keyframes site-content-enter { from { opacity:var(--site-motion-start-opacity); translate:0 var(--site-motion-distance); scale:var(--site-motion-start-scale); } to { opacity:1; translate:0 0; scale:1; } }
+@keyframes site-heading-enter { from { opacity:var(--site-motion-start-opacity); translate:0 calc(var(--site-motion-distance) * 1.15); clip-path:inset(0 0 100% 0); } to { opacity:1; translate:0 0; clip-path:inset(0 -8px -8px -8px); } }
+@keyframes site-hero-enter { from { opacity:var(--site-motion-start-opacity); translate:0 var(--site-motion-distance); } to { opacity:1; translate:0 0; } }
+@keyframes site-portrait-enter { from { opacity:.38; translate:0 calc(var(--site-motion-distance) * .55); } to { opacity:1; translate:0 0; } }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter="reveal"] { animation:site-content-enter var(--site-motion-duration) var(--site-motion-ease) var(--site-motion-delay,0ms) both; }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter="hero"] { animation:site-hero-enter var(--site-motion-duration) var(--site-motion-ease) var(--site-motion-delay,0ms) both; }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter][data-motion-variant="heading"] { animation-name:site-heading-enter; }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter="hero"][data-motion-variant="media"] { animation-name:site-portrait-enter; animation-duration:calc(var(--site-motion-duration) * 1.22); }
+@media (hover:hover) and (pointer:fine) {
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"] { transition:scale .34s var(--site-motion-ease), transform .34s var(--site-motion-ease), box-shadow .34s ease, background-color .25s ease, border-color .25s ease, color .25s ease; }
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"]:not([data-site-enter]):hover { scale:var(--site-motion-hover-scale); box-shadow:0 18px 42px -26px rgb(0 0 0 / .4); }
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] :is(a,button)[data-cta] { transition:scale .22s var(--site-motion-ease), background-color .22s ease,color .22s ease,box-shadow .22s ease; }
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] :is(a,button)[data-cta]:active { scale:.97; }
+  [data-site-motion="on"][data-motion-hover="on"] .site-footer .footer-nav-link:hover { text-decoration:underline; text-underline-offset:4px; }
+}
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter]:focus-within { animation:none; }
+@media (max-width:640px) { [data-site-motion="on"][data-motion-preset] { --site-motion-distance:14px; --site-motion-start-scale:.99; } }
+@media (prefers-reduced-motion:reduce) {
+  [data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter] { animation:none !important; }
+  [data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-card],
+  [data-site-motion="on"] #main[data-site-motion-active="true"] :is(a,button)[data-cta]:active { scale:none; transition:none; }
+}
+
+/* V3: separate editorial media reveal from heading/card entrances. No layout shifts. */
+@keyframes site-project-enter { from { opacity:.35; translate:0 var(--site-motion-distance); clip-path:inset(0 0 9% 0 round 12px); } to { opacity:1; translate:0 0; clip-path:inset(0 0 0 0 round 0); } }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter="reveal"][data-motion-variant="project"] { animation-name:site-project-enter; animation-duration:calc(var(--site-motion-duration) * 1.15); }
+/* The original layered pixel name is intentionally not clipped. */
+[data-site-motion="on"] #main .public-hero-heading h1[data-site-enter="hero"] { animation-name:site-hero-enter; }
+@media (hover:hover) and (pointer:fine) {
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"] [data-studio-icon] { transition:scale .28s var(--site-motion-ease), color .2s ease; }
+  [data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"]:not([data-site-enter]):hover [data-icon-badge] [data-studio-icon] { scale:1.08; }
+}
+@media(prefers-reduced-motion:reduce){[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-card="true"] [data-studio-icon]{scale:none!important;transition:none!important;}}
+
+/* Phase 2: explicit effect selection. No motion setting can hide content permanently. */
+@keyframes site-effect-fade { from {opacity:.22} to {opacity:1} }
+@keyframes site-effect-slide { from {opacity:.25;translate:0 var(--site-motion-distance)} to {opacity:1;translate:0 0} }
+@keyframes site-effect-scale { from {opacity:.3;scale:var(--site-motion-start-scale)} to {opacity:1;scale:1} }
+@keyframes site-effect-mask { from {opacity:.35;clip-path:inset(0 0 18% 0);translate:0 12px} to {opacity:1;clip-path:inset(0 -8px -8px -8px);translate:0 0} }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter][data-motion-effect="fade"] {animation-name:site-effect-fade}
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter][data-motion-effect="slide"] {animation-name:site-effect-slide}
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter][data-motion-effect="scale"] {animation-name:site-effect-scale}
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter][data-motion-effect="mask"] {animation-name:site-effect-mask}
+/* Preserve portrait/name layer geometry even when a mask or scale effect is selected. */
+[data-site-motion="on"] #main[data-site-motion-active="true"] .public-hero-heading h1[data-site-enter="hero"],
+[data-site-motion="on"] #main[data-site-motion-active="true"] .public-hero-portrait[data-site-enter="hero"] {animation-name:site-hero-enter}
+@media(prefers-reduced-motion:reduce){[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter]{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.motion-studio-sample{animation:none!important}}
+
+/* Public card foundation: opt-in, shared design tokens, no admin or logo changes. */
+:root{--site-card-gap:clamp(.875rem,1.5vw,1.25rem);--site-card-padding:clamp(1rem,2vw,1.5rem);--site-card-outline:rgb(var(--ink-rgb) / .09);--site-card-shadow:0 16px 36px -27px rgb(var(--ink-rgb) / .4)}
+#main .site-card-grid{gap:var(--site-card-gap)}
+#main [data-public-card]{min-width:0;padding:var(--site-card-padding);border:1px solid var(--site-card-outline);overflow-wrap:anywhere;box-shadow:0 1px 2px rgb(0 0 0 / .025)}
+#main [data-public-card]:focus-within{outline:2px solid var(--brand-dark);outline-offset:3px}
+#main [data-public-card] .site-card-heading{line-height:1.3;overflow-wrap:anywhere}
+#main [data-public-card] .site-card-copy{line-height:1.65;overflow-wrap:anywhere}
+#main [data-public-card] .site-card-media{overflow:hidden;isolation:isolate}
+#main [data-public-card="service"]:is(:hover,:focus-within){background:var(--public-icon-hover-bg);color:white}
+#main [data-public-card="service"]:is(:hover,:focus-within) :is(.site-card-heading,.site-card-copy,.site-card-icon,[data-studio-icon],[data-solar-icon],.site-card-icon svg){color:white!important}
+@media(hover:hover) and (pointer:fine){[data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"] .site-card-media > img{transition:transform .6s var(--site-motion-ease)}[data-site-motion="on"][data-motion-hover="on"] #main[data-site-motion-active="true"] [data-site-card="true"]:hover .site-card-media > img{transform:scale(1.035)}}
+@media(prefers-reduced-motion:reduce){#main [data-public-card] .site-card-media > img{transform:none!important;transition:none!important}}
+
+/* Final Master: initial paint stays visible; only secondary hero text moves subtly. */
+@keyframes site-hero-visible-enter { from { translate:0 8px; } to { translate:0 0; } }
+[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter="hero"][data-motion-effect] { animation:site-hero-visible-enter min(var(--site-motion-duration),450ms) var(--site-motion-ease) 0ms both; opacity:1; clip-path:none; scale:none; }
+@media(prefers-reduced-motion:reduce){[data-site-motion="on"] #main[data-site-motion-active="true"] [data-site-enter]{animation:none!important}}
+/* Explicit contrast badges; never recolor third-party/social logos or the main portrait. */
+#main [data-icon-contrast]{display:inline-grid;place-items:center;flex-shrink:0;color:var(--brand-dark,#7a5c0f);border-radius:50%;width:2rem;height:2rem;transition:background-color .2s,color .2s}
+#main [data-icon-contrast] :is(svg,span){color:inherit!important}
+#main :is(.group:hover,.group:focus-within) [data-icon-contrast]{background:#7a5c0f;color:#fff!important}
+#main :is(.group:hover,.group:focus-within) [data-icon-contrast] :is(svg,span){color:#fff!important}
+#main [data-public-card] :is(a,button):focus-visible{outline:2px solid #7a5c0f;outline-offset:3px}
+#main [data-public-card] .site-card-heading{min-width:0}
+#main [data-public-card] :is(a,button)[data-cta]{min-height:44px}
+/* Mobile-only reduction of expensive full-viewport glass filtering; retain glow and portrait mask. */
+@media(max-width:640px){.public-hero [data-hero-glass]{backdrop-filter:none;-webkit-backdrop-filter:none}}

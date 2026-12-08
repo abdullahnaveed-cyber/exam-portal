@@ -1,0 +1,44 @@
+.section { position:relative; overflow:hidden; padding:clamp(3rem,7vw,6rem) 0; background:radial-gradient(ellipse at 78% 35%,rgb(var(--brand-rgb) / .12),transparent 58%),radial-gradient(ellipse at 15% 42%,rgb(var(--brand-rgb) / .055),transparent 55%),var(--page); }
+.header { max-width:54rem; padding:0 1.25rem; margin:0 auto 1.6rem; text-align:center; }
+.marquee { width:100%; min-width:0; max-width:1920px; margin:1.25rem auto 0; }
+/* No visible pause button during ordinary browsing. Keep an accessible keyboard escape from continuous motion. */
+.keyboardToggle { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
+.keyboardToggle:focus { position:static; display:block; width:auto; height:auto; min-height:44px; margin:0 auto 1rem; padding:.5rem 1.05rem; overflow:visible; clip:auto; clip-path:none; white-space:normal; border:1px solid rgb(var(--brand-rgb) / .5); border-radius:999px; background:var(--card); color:var(--ink); font-size:.8rem; font-weight:600; outline:2px solid var(--brand-dark); outline-offset:2px; }
+.animated { display:grid; gap:1.1rem; }
+.row { min-width:0; overflow:hidden; padding:.6rem 0 .85rem; }
+.track { display:flex; width:max-content; animation:slide 48s linear infinite; }
+.reverse { animation-direction:reverse; }
+.group { display:flex; align-items:stretch; flex:none; gap:1.25rem; padding:0 1.25rem 0 0; margin:0; list-style:none; }
+.card { display:flex; flex-direction:column; min-width:0; padding:1.35rem; border-radius:1.1rem; border:1px solid rgb(var(--brand-rgb) / .13); background:var(--card); color:var(--ink); box-shadow:0 8px 24px -17px rgb(0 0 0 / .32); }
+.movingCard { width:clamp(270px,30vw,400px); flex:none; min-height:224px; cursor:pointer; }
+.identity { display:flex; align-items:center; gap:.85rem; min-width:0; }
+.avatar { width:3.25rem; height:3.25rem; flex:none; border-radius:50%; object-fit:cover; }
+.avatarFallback { display:grid; place-items:center; color:var(--brand-dark); background:rgb(var(--brand-rgb) / .12); }
+.name { font-size:1rem; line-height:1.35; font-weight:650; overflow-wrap:anywhere; }
+.role { margin-top:.15rem; color:var(--muted); font-size:.82rem; line-height:1.4; overflow-wrap:anywhere; }
+.quote { margin:1.15rem 0; font-size:.91rem; line-height:1.65; white-space:pre-line; overflow-wrap:anywhere; }
+.movingCard .quote { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.cardFoot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-top:auto; padding-top:.4rem; }
+.rating { display:inline-flex; gap:.2rem; align-items:center; color:var(--brand-dark); }
+.emptyStar { opacity:.35; }
+.readLink { font-size:.76rem; font-weight:600; color:var(--brand-dark); text-decoration:underline; text-underline-offset:3px; }
+button.readLink { min-height:44px; padding:.25rem 0; }
+.staticGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:1rem; max-width:80rem; padding:0 1.25rem; margin:auto; list-style:none; }
+/* Hover affects both rows only when enabled and a card is actually hovered. */
+@media (hover:hover) {
+  .marquee[data-hover-pause="true"]:has(.movingCard:hover) .track { animation-play-state:paused; }
+}
+/* Reading a review or playing a video always pauses motion behind the dialog. */
+.marquee[data-dialog="true"] .track { animation-play-state:paused; }
+.dialog { margin:auto; padding:0; max-width:720px; width:calc(100% - 24px); max-height:90dvh; overflow-y:auto; overscroll-behavior:contain; border:1px solid rgb(var(--brand-rgb) / .2); border-radius:1.25rem; background:var(--card); color:var(--ink); box-shadow:0 18px 64px rgb(0 0 0 / .25); }
+.dialog::backdrop { background:rgb(0 0 0 / .65); }
+.dialogInner { padding:1.25rem; }
+.dialogHeader { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.2rem; }
+.close { display:grid; place-items:center; width:44px; height:44px; border:1px solid currentColor; border-radius:50%; }
+.fullQuote { margin:1.3rem 0; white-space:pre-line; overflow-wrap:anywhere; line-height:1.75; }
+@keyframes slide { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+@media(max-width:640px) { .movingCard{ width:min(82vw,340px); min-width:240px; padding:1.1rem; } .group{gap:.85rem;padding-right:.85rem;} .animated{gap:.65rem;} }
+@media(prefers-reduced-motion:reduce) { .track { animation:none; } }
+
+/* Stop off-screen animation work; existing hover and dialog policies still apply. */
+.marquee[data-in-view="false"] .track { animation-play-state:paused; }
