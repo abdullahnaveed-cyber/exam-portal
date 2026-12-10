@@ -1,0 +1,126 @@
+/* Release 14.1 — visible consulting process cards and reliable footer icon contrast.
+   Scoped to the consulting process section and the existing footer social controls. */
+#process > div > ol[data-count] {
+  gap: 1.1rem;
+}
+
+#process > div > ol[data-count] > li {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 100%;
+  overflow: hidden;
+  padding: clamp(1.25rem, 2.3vw, 1.65rem);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 1.25rem;
+  background: linear-gradient(150deg, #2b2b2b 0%, #242424 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 16px 36px -28px rgb(0 0 0 / 90%);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+#process > div > ol[data-count] > li::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(240 194 76 / 75%), transparent);
+  content: "";
+  opacity: .7;
+  pointer-events: none;
+}
+
+#process > div > ol[data-count] > li > * {
+  position: relative;
+  z-index: 1;
+}
+
+#process > div > ol[data-count] > li h3 {
+  color: #fff;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+#process > div > ol[data-count] > li p {
+  color: #d7d7d7;
+}
+
+#process > div > ol[data-count] > li [data-icon-badge="true"] {
+  display: grid;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid rgb(240 194 76 / 48%);
+  border-radius: 1.05rem;
+  background: rgb(204 153 29 / 19%);
+  color: #f5c95a;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 10px 24px -18px rgb(204 153 29 / 90%);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+#process > div > ol[data-count] > li [data-icon-badge="true"] svg {
+  display: block;
+  width: 1.45rem;
+  height: 1.45rem;
+  color: currentColor !important;
+  fill: currentColor;
+}
+
+#process > div > ol[data-count] > li > div:first-child > span:first-child {
+  color: #f1c65a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #process > div > ol[data-count] > li:hover {
+    transform: translateY(-4px);
+    border-color: rgb(240 194 76 / 62%);
+    background: linear-gradient(150deg, #30302c 0%, #252525 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 7%),
+      0 22px 42px -28px rgb(0 0 0 / 95%),
+      0 0 0 1px rgb(204 153 29 / 10%);
+  }
+
+  #process > div > ol[data-count] > li:hover [data-icon-badge="true"] {
+    transform: translateY(-1px);
+    border-color: #f4d27c;
+    background: #e7b840;
+    color: #171717;
+    box-shadow: 0 8px 22px -12px rgb(231 184 64 / 80%);
+  }
+
+  #process > div > ol[data-count] > li:hover [data-icon-badge="true"] svg {
+    color: currentColor !important;
+  }
+}
+
+/* Icon Studio may set an inline icon color. Keep footer marks dark on their
+   fixed gold social buttons so both the normal and hover states stay legible. */
+.site-footer .site-footer-social [data-studio-icon] {
+  display: block;
+  width: 18px !important;
+  height: 18px !important;
+  color: #171717 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #process > div > ol[data-count] > li,
+  #process > div > ol[data-count] > li [data-icon-badge="true"] {
+    transform: none !important;
+    transition: none !important;
+  }
+}
